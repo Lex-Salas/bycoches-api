@@ -1,30 +1,31 @@
-const express = require('express');
-const cors = require('cors');
-const mongoose = require('mongoose');
 require('dotenv').config();
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
 
 const app = express();
-
 app.use(cors());
 app.use(express.json());
+app.use('/uploads', express.static('uploads'));
 
-mongoose.connect(process.env.MONGODB_URI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-}).then(() => {
-  console.log('✅ MongoDB conectado');
-}).catch(err => {
-  console.error('❌ Error MongoDB:', err);
+app.get('/api/health', (req, res) => {
+  res.json({ 
+    status: 'online', 
+    timestamp: new Date(),
+    mongoConnected: mongoose.connection.readyState === 1 
+  });
 });
-
-const PORT = process.env.PORT || 5000;
 
 app.use('/api/products', require('./routes/products'));
 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'Backend BY COCHÉ está activo ✅' });
-});
+const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/bycoches';
 
-app.listen(PORT, () => {
-  console.log(`🚀 Servidor corriendo en puerto ${PORT}`);
-});
+mongoose.connect(mongoURI, {
+  serverSelectionTimeoutMS: 5000,
+  socketTimeoutMS: 45000,
+})
+  .then(() => console.log('✅ MongoDB conectado'))
+  .catch(err => console.error('❌ Error MongoDB:', err.message));
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`🚀 Servidor corriendo puerto ${PORT}`));
